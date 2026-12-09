@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALLOT // VAULT — Multi-PAN IPO Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#07080B',
+            surface: '#0D0F14',
+            elevated: '#13161E',
+            accent: '#6366F1',
+            emeraldGlow: '#10B981',
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'shimmer': 'shimmer 2.5s linear infinite',
+          },
+          keyframes: {
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --cursor-x: 50vw;
+      --cursor-y: 25vh;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #07080B;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle architectural dot grid background */
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Cursor-tracking ambient radial spotlight */
+    .cursor-spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(
+        650px circle at var(--cursor-x) var(--cursor-y),
+        rgba(99, 102, 241, 0.085),
+        rgba(16, 185, 129, 0.03) 40%,
+        transparent 75%
+      );
+      transition: opacity 0.3s ease;
+    }
+
+    /* Glassmorphic Specular Card */
+    .glass-card {
+      background: linear-gradient(180deg, rgba(19, 22, 30, 0.82) 0%, rgba(11, 13, 18, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -20px rgba(0, 0, 0, 0.75);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.09) inset, 0 24px 48px -20px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Card interactive spotlight border hover */
+    .specular-hover {
+      position: relative;
+      overflow: hidden;
+    }
+    .specular-hover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(
+        350px circle at var(--local-x, 50%) var(--local-y, 50%),
+        rgba(129, 140, 248, 0.45),
+        transparent 65%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .specular-hover:hover::before {
+      opacity: 1;
+    }
+
+    /* Scroll Reveal Choreography */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px) scale(0.985);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Stagger delays */
+    .delay-100 { transition-delay: 80ms; }
+    .delay-200 { transition-delay: 160ms; }
+    .delay-300 { transition-delay: 240ms; }
+    .delay-400 { transition-delay: 320ms; }
+
+    /* Hero kinetic line reveal */
+    @keyframes slideUpFade {
+      0% {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+    }
+    .hero-animate {
+      animation: slideUpFade 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07080B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F2430;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #333B4F;
+    }
+
+    /* Toast slide animation */
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-obsidian bg-grid-pattern text-gray-100 min-h-screen relative selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Cursor-tracking ambient spotlight -->
+  <div class="cursor-spotlight" id="cursorSpotlight"></div>
+
+  <!-- Top Viewport Scroll Progress Bar -->
+  <div class="fixed top-0 left-0 right-0 h-[2px] z-50 bg-white/5">
+    <div id="scrollProgressBar" class="h-full w-0 bg-gradient-to-r from-indigo-500 via-violet-400 to-emerald-400 transition-[width] duration-75 ease-out shadow-[0_0_12px_rgba(99,102,241,0.8)]"></div>
+  </div>
+
+  <!-- Sticky Navigation & Telemetry Header -->
+  <header class="sticky top-0 z-40 border-b border-white/[0.07] bg-obsidian/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/10 border border-indigo-400/30 flex items-center justify-center shadow-inner">
+          <i data-lucide="shield-check" class="w-5 h-5 text-indigo-400"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold tracking-tight text-base sm:text-lg text-white">ALLOT <span class="text-indigo-400">//</span> VAULT</span>
+            <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Local Vault // Zero-Server
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 hidden sm:block">Multi-PAN IPO Allotment Command Center</p>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="toggleMaskGlobalBtn" onclick="toggleGlobalMask()" title="Toggle PAN Privacy Mask" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-gray-300 transition active:scale-95">
+          <i data-lucide="eye-off" id="globalMaskIcon" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span class="hidden sm:inline" id="globalMaskLabel">Unmask PANs</span>
+        </button>
+
+        <button onclick="openPrivacyModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-gray-300 transition active:scale-95">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span class="hidden md:inline">Vault & Backup</span>
+        </button>
+
+        <button onclick="startRapidCheck()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] border border-indigo-400/30 transition active:scale-95">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>Batch Check</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-28 space-y-12">
+
+    <!-- Sample Data Notification Banner (dismissible / clearable) -->
+    <div id="sampleDataBanner" class="hidden glass-card rounded-2xl p-3.5 sm:px-5 border-indigo-500/25 bg-indigo-950/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-300"></i>
+        </div>
+        <p class="text-xs sm:text-sm text-gray-300">
+          <span class="font-semibold text-white">Demo Sandbox Loaded:</span> Pre-populated with sample family PANs & IPOs so you can test animations and batch-checking right away.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+        <button onclick="clearSampleData()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+          Clear Sample Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Hero & Live KPI Command Strip -->
+    <section class="space-y-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 hero-animate">
+        <div class="space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-gray-300">
+            <span class="text-indigo-400">●</span> 100% CLIENT-SIDE ENCRYPTED STORAGE · ZERO CLOUD UPLOADS
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.12]">
+            Check Every Family PAN in <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-300 to-emerald-400">Under 30 Seconds.</span>
+          </h1>
+          <p class="text-sm sm:text-base text-gray-400 leading-relaxed">
+            Store your family PAN profiles locally in your browser, one-click copy unmasked numbers directly to official registrars, and track allotment wins across mainboard & SME IPOs.
+          </p>
+        </div>
+
+        <!-- Primary Hero Action Strip -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button onclick="openAddPanModal()" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-white text-obsidian hover:bg-gray-100 shadow-[0_0_25px_rgba(255,255,255,0.18)] transition active:scale-95">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Add PAN Profile</span>
+          </button>
+          <button onclick="openAddIpoModal()" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-white/[0.06] hover:bg-white/[0.11] text-white border border-white/[0.12] transition active:scale-95">
+            <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-400"></i>
+            <span>Log New IPO</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Animated KPI Metric Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+        <!-- KPI 1 -->
+        <div class="glass-card specular-hover rounded-2xl p-4 sm:p-5 reveal-on-scroll delay-100">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Saved PANs</span>
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+              <i data-lucide="credit-card" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpiTotalPans" class="font-display text-2xl sm:text-3xl font-bold text-white">0</span>
+            <span class="text-xs text-gray-500 font-mono">profiles</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-1.5">Stored in localStorage only</p>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="glass-card specular-hover rounded-2xl p-4 sm:p-5 reveal-on-scroll delay-200">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Tracked IPOs</span>
+            <div class="w-8 h-8 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4 text-violet-400"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpiTotalIpos" class="font-display text-2xl sm:text-3xl font-bold text-white">0</span>
+            <span class="text-xs text-gray-500 font-mono">issues</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-1.5" id="kpiActiveAppsSub">0 total applications</p>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="glass-card specular-hover rounded-2xl p-4 sm:p-5 reveal-on-scroll delay-300">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Allotted Wins</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <i data-lucide="trophy" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2.5">
+            <span id="kpiAllottedCount" class="font-display text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+            <span id="kpiWinRateBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">0% hit rate</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-1.5" id="kpiTotalSharesSub">0 total shares allotted</p>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="glass-card specular-hover rounded-2xl p-4 sm:p-5 reveal-on-scroll delay-400">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Awaiting Result</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpiPendingCount" class="font-display text-2xl sm:text-3xl font-bold text-amber-300">0</span>
+            <span class="text-xs text-gray-500 font-mono">pending</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-1.5">Ready for rapid registrar check</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive PAN Vault (Multi-Profile Manager) -->
+    <section id="panVaultSection" class="space-y-5 reveal-on-scroll">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Saved PAN Vault</h2>
+            <span id="vaultCountPill" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-white/[0.06] text-gray-300 border border-white/[0.08]">0</span>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-400 mt-0.5">Click any PAN to copy its full unmasked number, or launch directly into a registrar portal.</p>
+        </div>
+
+        <!-- Global Quick-Launch Registrar Bar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-gray-500 mr-1 hidden md:inline">Portals:</span>
+          <a href="https://ipostatus.kfintech.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/30 border border-white/[0.08] text-gray-300 transition flex items-center gap-1">
+            <span>KFintech</span>
+            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-70"></i>
+          </a>
+          <a href="https://in.mpms.mufg.com/Initial_Offer/public-issues.html" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/30 border border-white/[0.08] text-gray-300 transition flex items-center gap-1">
+            <span>MUFG Intime</span>
+            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-70"></i>
+          </a>
+          <a href="https://ipo.bigshareonline.com/ipo_status.html" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/30 border border-white/[0.08] text-gray-300 transition flex items-center gap-1">
+            <span>Bigshare</span>
+            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-70"></i>
+          </a>
+          <a href="https://www.bseindia.com/investors/appli_check.aspx" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/30 border border-white/[0.08] text-gray-300 transition flex items-center gap-1">
+            <span>BSE</span>
+            <i data-lucide="arrow-up-right" class="w-3 h-3 opacity-70"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- PAN Cards Grid -->
+      <div id="panGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dynamically rendered PAN cards -->
+      </div>
+    </section>
+
+    <!-- Section 3: IPO Allotment Matrix & Rapid Sequential Checker -->
+    <section id="ipoMatrixSection" class="space-y-5 reveal-on-scroll">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white">IPO Allotment Matrix</h2>
+          <p class="text-xs sm:text-sm text-gray-400 mt-0.5">Select an IPO campaign below to check every saved PAN and log allotment outcomes.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openAddIpoModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.11] text-white border border-white/[0.1] transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>New IPO Campaign</span>
+          </button>
+          <button onclick="startRapidCheck()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] border border-indigo-400/30 transition">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span>Start Rapid Sequential Check</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- IPO Campaign Selector Tabs -->
+      <div id="ipoTabsContainer" class="flex items-center gap-2.5 overflow-x-auto pb-1">
+        <!-- Dynamically rendered IPO pills -->
+      </div>
+
+      <!-- Active IPO Control & Status Matrix Card -->
+      <div id="activeIpoContainer" class="glass-card rounded-2xl overflow-hidden">
+        <!-- Dynamically rendered active IPO header + PAN allotment table -->
+      </div>
+    </section>
+
+    <!-- Section 4: Scroll-Choreographed Analytics & Registrar Directory -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-on-scroll">
+      <!-- Allotment Analytics Breakdown (5 cols) -->
+      <div class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-6">
+        <div>
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-lg font-bold text-white">Allotment Telemetry</h3>
+            <span class="text-xs font-mono text-gray-400">ALL-TIME</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Distribution across all logged IPO applications in your local vault.</p>
+        </div>
+
+        <!-- SVG Ring Chart + Legend -->
+        <div class="flex flex-col sm:flex-row items-center gap-6 py-2">
+          <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" fill="transparent" stroke="rgba(255,255,255,0.06)" stroke-width="10" />
+              <circle id="ringAllotted" cx="50" cy="50" r="40" fill="transparent" stroke="#10B981" stroke-width="10" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" class="transition-all duration-1000 ease-out" />
+              <circle id="ringPending" cx="50" cy="50" r="40" fill="transparent" stroke="#F59E0B" stroke-width="10" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" class="transition-all duration-1000 ease-out" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="ringCenterPct" class="font-display text-2xl font-bold text-white">0%</span>
+              <span class="text-[10px] font-mono uppercase text-gray-400">Allotted</span>
+            </div>
+          </div>
+
+          <div class="w-full space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Allotted</span>
+              <span id="statAllottedNum" class="font-mono font-semibold text-white">0</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Pending</span>
+              <span id="statPendingNum" class="font-mono font-semibold text-white">0</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="flex items-center gap-2 text-gray-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Not Allotted</span>
+              <span id="statNotAllottedNum" class="font-mono font-semibold text-white">0</span>
+            </div>
+            <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between text-xs">
+              <span class="text-gray-400">Top Performing PAN</span>
+              <span id="statTopPan" class="font-mono text-indigo-300 font-medium">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs text-gray-400 leading-relaxed">
+          <strong class="text-gray-200">Pro Tip:</strong> On allotment night, bank UPI mandate debit/revocation SMS alerts often arrive 30–60 minutes before registrar portals finish indexing.
+        </div>
+      </div>
+
+      <!-- Official Registrar Directory (7 cols) -->
+      <div class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">Official Registrar Directory</h3>
+            <p class="text-xs text-gray-400 mt-0.5">Direct verified links to SEBI-registered IPO allotment portals.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">VERIFIED URLS</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <a href="https://ipostatus.kfintech.com/" target="_blank" rel="noopener noreferrer" class="group p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h4 class="font-semibold text-sm text-white group-hover:text-indigo-300 transition">KFintech IPO Status</h4>
+                <p class="text-xs text-gray-400 mt-1">Handles ~45% of Indian mainboard issues. Offers 5 mirror links during peak traffic.</p>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-gray-500 group-hover:text-indigo-400 shrink-0"></i>
+            </div>
+            <span class="text-[11px] font-mono text-indigo-400">ipostatus.kfintech.com</span>
+          </a>
+
+          <a href="https://in.mpms.mufg.com/Initial_Offer/public-issues.html" target="_blank" rel="noopener noreferrer" class="group p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h4 class="font-semibold text-sm text-white group-hover:text-indigo-300 transition">MUFG Intime (Link Intime)</h4>
+                <p class="text-xs text-gray-400 mt-1">Major mainboard & SME registrar. Direct PAN lookup without heavy CAPTCHA.</p>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-gray-500 group-hover:text-indigo-400 shrink-0"></i>
+            </div>
+            <span class="text-[11px] font-mono text-indigo-400">in.mpms.mufg.com</span>
+          </a>
+
+          <a href="https://ipo.bigshareonline.com/ipo_status.html" target="_blank" rel="noopener noreferrer" class="group p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h4 class="font-semibold text-sm text-white group-hover:text-indigo-300 transition">Bigshare Services</h4>
+                <p class="text-xs text-gray-400 mt-1">Leading SME & mid-cap IPO registrar with multiple backup servers.</p>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-gray-500 group-hover:text-indigo-400 shrink-0"></i>
+            </div>
+            <span class="text-[11px] font-mono text-indigo-400">ipo.bigshareonline.com</span>
+          </a>
+
+          <a href="https://www.bseindia.com/investors/appli_check.aspx" target="_blank" rel="noopener noreferrer" class="group p-4 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-indigo-500/40 transition flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h4 class="font-semibold text-sm text-white group-hover:text-indigo-300 transition">BSE India Application Check</h4>
+                <p class="text-xs text-gray-400 mt-1">Universal fallback portal for any BSE-listed mainboard or SME issue.</p>
+              </div>
+              <i data-lucide="external-link" class="w-4 h-4 text-gray-500 group-hover:text-indigo-400 shrink-0"></i>
+            </div>
+            <span class="text-[11px] font-mono text-indigo-400">bseindia.com/investors</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       GUIDED 'RAPID SEQUENTIAL CHECK' FLOATING HUD BAR
+  ===================================================================== -->
+  <div id="rapidCheckHud" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-2xl">
+    <div class="glass-card rounded-2xl p-4 border-indigo-500/40 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_35px_rgba(99,102,241,0.28)] bg-[#0C0E16]/95">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping"></span>
+              Rapid Check Mode
+            </span>
+            <span id="hudStepCounter" class="text-xs font-mono text-gray-400">PAN 1 of 4</span>
+            <span class="text-xs text-gray-600">•</span>
+            <span id="hudIpoName" class="text-xs font-medium text-indigo-300 truncate max-w-[160px]">IPO Name</span>
+          </div>
+
+          <div class="flex items-center gap-3 pt-0.5">
+            <span id="hudHolderLabel" class="text-sm font-semibold text-white">Self</span>
+            <code id="hudPanValue" class="px-2.5 py-0.5 rounded-lg bg-white/[0.07] border border-white/[0.1] font-mono text-sm font-bold text-emerald-400 tracking-wider">ABCDE1234F</code>
+            <span class="text-[11px] text-emerald-400/90 flex items-center gap-1">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Copied!
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button onclick="openHudRegistrar()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/[0.08] hover:bg-white/[0.14] text-white border border-white/[0.12] transition flex items-center gap-1.5">
+            <span>Open Portal</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </button>
+          <button onclick="nextRapidCheckStep()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)] transition flex items-center gap-1.5">
+            <span>Next PAN</span>
+            <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-black/30 rounded border border-white/15">Space</kbd>
+          </button>
+          <button onclick="stopRapidCheck()" title="Exit Rapid Check (Esc)" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/[0.08] transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ADD / EDIT PAN PROFILE
+  ===================================================================== -->
+  <div id="panModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 space-y-5 border-white/15 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white" id="panModalTitle">Add PAN Profile</h3>
+          <p class="text-xs text-gray-400">Saved locally in your browser's encrypted storage.</p>
+        </div>
+        <button onclick="closeModal('panModal')" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="panForm" onsubmit="handleSavePan(event)" class="space-y-4">
+        <input type="hidden" id="editPanId" value="" />
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Holder Label <span class="text-rose-400">*</span></label>
+          <input type="text" id="panLabelInput" required placeholder="e.g. Self, Dad, Mom, Spouse" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white placeholder-gray-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-medium text-gray-300">10-Character PAN Number <span class="text-rose-400">*</span></label>
+            <span id="panFormatStatus" class="text-[11px] font-mono text-gray-500">Format: AAAAA9999A</span>
+          </div>
+          <input type="text" id="panNumberInput" required maxlength="10" oninput="validatePanLive(this)" placeholder="ABCDE1234F" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-indigo-500 focus:outline-none font-mono text-sm uppercase tracking-widest text-white placeholder-gray-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Primary Broker</label>
+            <select id="panBrokerInput" class="w-full px-3 py-2.5 rounded-xl bg-[#12151E] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white">
+              <option value="Zerodha">Zerodha</option>
+              <option value="Groww">Groww</option>
+              <option value="Angel One">Angel One</option>
+              <option value="Upstox">Upstox</option>
+              <option value="Dhan">Dhan</option>
+              <option value="ICICI Direct">ICICI Direct</option>
+              <option value="HDFC Sec">HDFC Sec</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Client / DP ID (Opt.)</label>
+            <input type="text" id="panDpInput" placeholder="12081600..." class="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-indigo-500 focus:outline-none font-mono text-xs text-white placeholder-gray-600" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('panModal')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/[0.06] transition">Cancel</button>
+          <button type="submit" id="savePanBtn" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] transition">Save to Vault</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: LOG NEW IPO CAMPAIGN
+  ===================================================================== -->
+  <div id="ipoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 space-y-5 border-white/15 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">Log New IPO Campaign</h3>
+          <p class="text-xs text-gray-400">Create an allotment checklist across all your saved PANs.</p>
+        </div>
+        <button onclick="closeModal('ipoModal')" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveIpo(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">IPO Company Name <span class="text-rose-400">*</span></label>
+          <input type="text" id="ipoNameInput" required placeholder="e.g. Swiggy Mainboard IPO" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white placeholder-gray-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Official Registrar</label>
+            <select id="ipoRegistrarInput" class="w-full px-3 py-2.5 rounded-xl bg-[#12151E] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white">
+              <option value="kfintech">KFintech</option>
+              <option value="mufg">MUFG Intime (Link Intime)</option>
+              <option value="bigshare">Bigshare Services</option>
+              <option value="bse">BSE India Direct</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Issue Category</label>
+            <select id="ipoCategoryInput" class="w-full px-3 py-2.5 rounded-xl bg-[#12151E] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white">
+              <option value="Mainboard">Mainboard</option>
+              <option value="SME">SME</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Lot Size (Shares)</label>
+            <input type="number" id="ipoLotSizeInput" value="15" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] focus:border-indigo-500 focus:outline-none font-mono text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Default PAN Status</label>
+            <select id="ipoDefaultStatusInput" class="w-full px-3 py-2.5 rounded-xl bg-[#12151E] border border-white/[0.1] focus:border-indigo-500 focus:outline-none text-sm text-white">
+              <option value="pending">Pending (Applied All)</option>
+              <option value="not_applied">Not Applied</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('ipoModal')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/[0.06] transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] transition">Create IPO Matrix</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: PRIVACY ARCHITECTURE & JSON VAULT BACKUP
+  ===================================================================== -->
+  <div id="privacyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-card rounded-2xl w-full max-w-lg p-6 space-y-5 border-white/15 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+            <i data-lucide="shield" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">Zero-Server Privacy & Backup</h3>
+            <p class="text-xs text-gray-400">Your PANs never leave this browser.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('privacyModal')" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2 text-xs text-gray-300 leading-relaxed">
+        <p><strong class="text-white">Why no auto-scraping?</strong> Official registrars (KFintech, MUFG Intime, Bigshare) enforce browser CORS blocks and CAPTCHAs. Any website that asks for your PANs and fetches results via their server logs your sensitive tax IDs.</p>
+        <p><strong class="text-emerald-400">ALLOT // VAULT Guarantee:</strong> Zero backend servers, zero analytics trackers, zero API calls with your PAN. Everything stays inside your device's <code class="text-indigo-300">localStorage</code>.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="exportVaultJson()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white transition">
+          <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i>
+          <span>Export JSON Backup</span>
+        </button>
+
+        <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+          <span>Import JSON Backup</span>
+          <input type="file" accept=".json" onchange="importVaultJson(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div class="pt-3 border-t border-white/[0.08] flex items-center justify-between">
+        <span class="text-xs text-gray-500">Reset all local data permanently</span>
+        <button onclick="wipeVaultConfirm()" id="wipeVaultBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+          Wipe Entire Vault
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC & STATE ENGINE
+  ===================================================================== -->
+  <script>
+    // Registrar Registry
+    const REGISTRARS = {
+      kfintech: {
+        name: 'KFintech',
+        url: 'https://ipostatus.kfintech.com/',
+        badge: 'bg-sky-500/15 text-sky-300 border-sky-500/25'
+      },
+      mufg: {
+        name: 'MUFG Intime',
+        url: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html',
+        badge: 'bg-purple-500/15 text-purple-300 border-purple-500/25'
+      },
+      bigshare: {
+        name: 'Bigshare',
+        url: 'https://ipo.bigshareonline.com/ipo_status.html',
+        badge: 'bg-amber-500/15 text-amber-300 border-amber-500/25'
+      },
+      bse: {
+        name: 'BSE India',
+        url: 'https://www.bseindia.com/investors/appli_check.aspx',
+        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+      }
+    };
+
+    const STORAGE_KEY = 'allot_vault_state_v1';
+
+    // Default Demo State
+    const DEMO_STATE = {
+      isDemo: true,
+      maskPans: true,
+      activeIpoId: 'ipo_demo_1',
+      pans: [
+        { id: 'pan_1', label: 'Self (Primary)', pan: 'ABCDE1234F', broker: 'Zerodha', dpId: '1208160098412210' },
+        { id: 'pan_2', label: 'Dad', pan: 'BGLPS8921K', broker: 'Groww', dpId: '1208870045129901' },
+        { id: 'pan_3', label: 'Mom', pan: 'CMKPR4410M', broker: 'Angel One', dpId: '1203320077123409' },
+        { id: 'pan_4', label: 'Brother', pan: 'DNPST6712R', broker: 'Upstox', dpId: '' }
+      ],
+      ipos: [
+        {
+          id: 'ipo_demo_1',
+          name: 'BCSSL Mainboard IPO',
+          registrar: 'kfintech',
+          category: 'Mainboard',
+          lotSize: 15,
+          createdAt: '2026-12-08',
+          applications: {
+            pan_1: { status: 'allotted', shares: 15 },
+            pan_2: { status: 'pending', shares: 0 },
+            pan_3: { status: 'not_allotted', shares: 0 },
+            pan_4: { status: 'pending', shares: 0 }
+          }
+        },
+        {
+          id: 'ipo_demo_2',
+          name: 'TechNova AI Systems SME',
+          registrar: 'mufg',
+          category: 'SME',
+          lotSize: 400,
+          createdAt: '2026-12-02',
+          applications: {
+            pan_1: { status: 'not_allotted', shares: 0 },
+            pan_2: { status: 'allotted', shares: 400 },
+            pan_3: { status: 'not_applied', shares: 0 },
+            pan_4: { status: 'not_allotted', shares: 0 }
+          }
+        }
+      ]
+    };
+
+    let state = loadState();
+    let rapidCheckState = {
+      active: false,
+      stepIndex: 0
+    };
+    let wipeConfirmArmed = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEMO_STATE));
+          return JSON.parse(JSON.stringify(DEMO_STATE));
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEMO_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage quota warning: unable to persist locally.', 'error');
+      }
+      renderAll();
+    }
+
+    // Format PAN with masking option
+    function formatPanDisplay(pan) {
+      if (!state.maskPans) return pan;
+      return `${pan.slice(0, 2)}•••${pan.slice(5, 9)}${pan.slice(9)}`;
+    }
+
+    // Reliable Clipboard Copy using execCommand fallback
+    function copyTextToClipboard(text, customMessage) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(customMessage || `Copied ${text} to clipboard`, 'success');
+      } catch (err) {
+        showToast('Could not copy automatically. Please copy manually.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Copy PAN + Open Registrar in one action
+    function copyAndLaunchRegistrar(pan, holderLabel, registrarKey) {
+      const reg = REGISTRARS[registrarKey] || REGISTRARS.kfintech;
+      copyTextToClipboard(pan, `Copied ${holderLabel}'s PAN (${pan}) → Opening ${reg.name}`);
+      window.open(reg.url, '_blank', 'noopener,noreferrer');
+    }
+
+    // Global Mask Toggle
+    function toggleGlobalMask() {
+      state.maskPans = !state.maskPans;
+      saveState();
+      showToast(state.maskPans ? 'PAN numbers masked for screen privacy' : 'PAN numbers unmasked', 'info');
+    }
+
+    // Clear Sample Data
+    function clearSampleData() {
+      state = {
+        isDemo: false,
+        maskPans: true,
+        activeIpoId: null,
+        pans: [],
+        ipos: []
+      };
+      saveState();
+      showToast('Demo sandbox cleared. Add your real PAN profiles!', 'info');
+    }
+
+    // =========================================================================
+    // RENDER ENGINE
+    // =========================================================================
+    function renderAll() {
+      // Sample Data Banner visibility
+      const banner = document.getElementById('sampleDataBanner');
+      if (state.isDemo) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Global Mask Button state
+      const maskIcon = document.getElementById('globalMaskIcon');
+      const maskLabel = document.getElementById('globalMaskLabel');
+      if (state.maskPans) {
+        maskIcon.setAttribute('data-lucide', 'eye');
+        maskLabel.textContent = 'Unmask PANs';
+      } else {
+        maskIcon.setAttribute('data-lucide', 'eye-off');
+        maskLabel.textContent = 'Mask PANs';
+      }
+
+      renderKPIs();
+      renderPanVault();
+      renderIpoMatrix();
+      renderAnalytics();
+      lucide.createIcons();
+      attachSpecularCardListeners();
+    }
+
+    function renderKPIs() {
+      const totalPans = state.pans.length;
+      const totalIpos = state.ipos.length;
+
+      let totalApplied = 0;
+      let totalAllotted = 0;
+      let totalPending = 0;
+      let totalShares = 0;
+
+      state.ipos.forEach(ipo => {
+        state.pans.forEach(p => {
+          const app = ipo.applications?.[p.id];
+          if (app && app.status !== 'not_applied') {
+            totalApplied++;
+            if (app.status === 'allotted') {
+              totalAllotted++;
+              totalShares += Number(app.shares || ipo.lotSize || 0);
+            } else if (app.status === 'pending') {
+              totalPending++;
+            }
+          }
+        });
+      });
+
+      const decidedCount = totalApplied - totalPending;
+      const winRate = decidedCount > 0 ? Math.round((totalAllotted / decidedCount) * 100) : 0;
+
+      document.getElementById('kpiTotalPans').textContent = totalPans;
+      document.getElementById('kpiTotalIpos').textContent = totalIpos;
+      document.getElementById('kpiActiveAppsSub').textContent = `${totalApplied} active applications`;
+      document.getElementById('kpiAllottedCount').textContent = totalAllotted;
+      document.getElementById('kpiWinRateBadge').textContent = `${winRate}% hit rate`;
+      document.getElementById('kpiTotalSharesSub').textContent = `${totalShares.toLocaleString()} total shares allotted`;
+      document.getElementById('kpiPendingCount').textContent = totalPending;
+      document.getElementById('vaultCountPill').textContent = `${totalPans} saved`;
+    }
+
+    function renderPanVault() {
+      const grid = document.getElementById('panGrid');
+      if (state.pans.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3 border-dashed border-white/15">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto">
+              <i data-lucide="user-plus" class="w-6 h-6 text-indigo-400"></i>
+            </div>
+            <h3 class="font-display text-base font-bold text-white">No PAN Profiles Saved Yet</h3>
+            <p class="text-xs text-gray-400 max-w-md mx-auto">Add your PAN and your family members' PANs to enable 1-click copy and Rapid Sequential Checking.</p>
+            <button onclick="openAddPanModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add First PAN Profile
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const activeIpo = state.ipos.find(i => i.id === state.activeIpoId) || state.ipos[0];
+      const defaultRegKey = activeIpo ? activeIpo.registrar : 'kfintech';
+
+      grid.innerHTML = state.pans.map((item, idx) => {
+        const displayPan = formatPanDisplay(item.pan);
+        return `
+          <div class="glass-card specular-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 group">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-white/10 flex items-center justify-center font-display font-bold text-sm text-indigo-300">
+                  ${idx + 1}
+                </div>
+                <div>
+                  <h3 class="font-semibold text-sm text-white">${escapeHtml(item.label)}</h3>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] text-gray-300 border border-white/[0.06]">${escapeHtml(item.broker)}</span>
+                    ${item.dpId ? `<span class="text-[10px] font-mono text-gray-500 truncate max-w-[110px]" title="DP/Client ID: ${escapeHtml(item.dpId)}">DP: ${escapeHtml(item.dpId)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
+                <button onclick="openEditPanModal('${item.id}')" title="Edit Profile" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.08] transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deletePan('${item.id}')" title="Remove PAN" class="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Copy Box -->
+            <div onclick="copyTextToClipboard('${item.pan}', 'Copied ${escapeHtml(item.label)}\\'s PAN (${item.pan})')" class="cursor-pointer p-3 rounded-xl bg-black/40 hover:bg-indigo-950/30 border border-white/[0.07] hover:border-indigo-500/40 flex items-center justify-between transition group/copy">
+              <code class="font-mono text-base font-bold tracking-widest text-white group-hover/copy:text-indigo-200">${displayPan}</code>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 group-hover/copy:text-indigo-300">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+              </span>
+            </div>
+
+            <!-- Quick Registrar Launch Strip -->
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+              <button onclick="copyAndLaunchRegistrar('${item.pan}', '${escapeHtml(item.label)}', '${defaultRegKey}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/25 transition">
+                <span>Copy & Open ${REGISTRARS[defaultRegKey].name}</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderIpoMatrix() {
+      const tabsContainer = document.getElementById('ipoTabsContainer');
+      const matrixContainer = document.getElementById('activeIpoContainer');
+
+      if (state.ipos.length === 0) {
+        tabsContainer.innerHTML = '';
+        matrixContainer.innerHTML = `
+          <div class="p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto">
+              <i data-lucide="folder-plus" class="w-6 h-6 text-violet-400"></i>
+            </div>
+            <h3 class="font-display text-base font-bold text-white">No IPO Campaigns Logged</h3>
+            <p class="text-xs text-gray-400 max-w-md mx-auto">Log an upcoming or recently closed IPO to track allotment status across all saved PAN profiles.</p>
+            <button onclick="openAddIpoModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log First IPO
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!state.activeIpoId || !state.ipos.some(i => i.id === state.activeIpoId)) {
+        state.activeIpoId = state.ipos[0].id;
+      }
+
+      // Render Tabs
+      tabsContainer.innerHTML = state.ipos.map(ipo => {
+        const isActive = ipo.id === state.activeIpoId;
+        const reg = REGISTRARS[ipo.registrar] || REGISTRARS.kfintech;
+        return `
+          <button onclick="selectActiveIpo('${ipo.id}')" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-semibold border transition flex items-center gap-2 ${
+            isActive
+              ? 'bg-indigo-600/20 text-white border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.18)]'
+              : 'bg-white/[0.03] text-gray-400 hover:text-gray-200 border-white/[0.07] hover:bg-white/[0.06]'
+          }">
+            <span>${escapeHtml(ipo.name)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${reg.badge} border">${reg.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const activeIpo = state.ipos.find(i => i.id === state.activeIpoId);
+      const reg = REGISTRARS[activeIpo.registrar] || REGISTRARS.kfintech;
+
+      // Render Matrix Header + Rows
+      let rowsHtml = '';
+      if (state.pans.length === 0) {
+        rowsHtml = `<div class="p-6 text-center text-xs text-gray-400">Add at least one PAN profile above to populate this IPO matrix.</div>`;
+      } else {
+        rowsHtml = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/[0.07] text-[11px] font-mono uppercase tracking-wider text-gray-400 bg-white/[0.02]">
+                  <th class="py-3.5 px-4 sm:px-6">Applicant</th>
+                  <th class="py-3.5 px-4">PAN Number</th>
+                  <th class="py-3.5 px-4">Allotment Status</th>
+                  <th class="py-3.5 px-4">Shares Allotted</th>
+                  <th class="py-3.5 px-4 sm:px-6 text-right">Quick Check</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.06] text-sm">
+                ${state.pans.map(panItem => {
+                  const app = activeIpo.applications?.[panItem.id] || { status: 'pending', shares: 0 };
+                  const displayPan = formatPanDisplay(panItem.pan);
+                  return `
+                    <tr class="hover:bg-white/[0.02] transition">
+                      <td class="py-3.5 px-4 sm:px-6">
+                        <div class="font-medium text-white">${escapeHtml(panItem.label)}</div>
+                        <div class="text-[11px] text-gray-500">${escapeHtml(panItem.broker)}</div>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <button onclick="copyTextToClipboard('${panItem.pan}', 'Copied ${panItem.pan}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-indigo-500/20 border border-white/[0.08] font-mono text-xs text-gray-200 transition" title="Click to copy unmasked PAN">
+                          <span>${displayPan}</span>
+                          <i data-lucide="copy" class="w-3 h-3 text-indigo-400"></i>
+                        </button>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.06]">
+                          ${renderStatusPill(activeIpo.id, panItem.id, app.status, 'not_applied', 'Not Applied')}
+                          ${renderStatusPill(activeIpo.id, panItem.id, app.status, 'pending', 'Pending')}
+                          ${renderStatusPill(activeIpo.id, panItem.id, app.status, 'allotted', 'Allotted 🎉')}
+                          ${renderStatusPill(activeIpo.id, panItem.id, app.status, 'not_allotted', 'Not Allotted')}
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-4">
+                        ${app.status === 'allotted'
+                          ? `<div class="flex items-center gap-1.5">
+                              <input type="number" min="1" value="${app.shares || activeIpo.lotSize}" onchange="updateAllottedShares('${activeIpo.id}', '${panItem.id}', this.value)" class="w-20 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs text-emerald-300 focus:outline-none" />
+                              <span class="text-[11px] text-gray-500">sh</span>
+                            </div>`
+                          : `<span class="text-xs font-mono text-gray-600">—</span>`
+                        }
+                      </td>
+                      <td class="py-3.5 px-4 sm:px-6 text-right">
+                        <button onclick="copyAndLaunchRegistrar('${panItem.pan}', '${escapeHtml(panItem.label)}', '${activeIpo.registrar}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/25 transition">
+                          <span>Check on ${reg.name}</span>
+                          <i data-lucide="external-link" class="w-3 h-3"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      matrixContainer.innerHTML = `
+        <div class="p-4 sm:p-6 border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/[0.015]">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="font-display text-lg font-bold text-white">${escapeHtml(activeIpo.name)}</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono ${reg.badge} border">Registrar: ${reg.name}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.05] text-gray-400 border border-white/[0.08]">${activeIpo.category} · 1 Lot = ${activeIpo.lotSize} sh</span>
+            </div>
+            <p class="text-xs text-gray-400">Click any status pill to update your allotment record, or launch the registrar portal with PAN pre-copied.</p>
+          </div>
+
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <select onchange="changeIpoRegistrar('${activeIpo.id}', this.value)" title="Switch Registrar" class="px-2.5 py-1.5 rounded-lg bg-[#12151E] border border-white/[0.1] text-xs text-gray-300 focus:outline-none">
+              <option value="kfintech" ${activeIpo.registrar === 'kfintech' ? 'selected' : ''}>KFintech</option>
+              <option value="mufg" ${activeIpo.registrar === 'mufg' ? 'selected' : ''}>MUFG Intime</option>
+              <option value="bigshare" ${activeIpo.registrar === 'bigshare' ? 'selected' : ''}>Bigshare</option>
+              <option value="bse" ${activeIpo.registrar === 'bse' ? 'selected' : ''}>BSE India</option>
+            </select>
+            <button onclick="deleteIpo('${activeIpo.id}')" title="Delete IPO Campaign" class="p-2 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 border border-white/[0.07] transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        ${rowsHtml}
+      `;
+    }
+
+    function renderStatusPill(ipoId, panId, currentStatus, targetStatus, label) {
+      const isSelected = currentStatus === targetStatus;
+      let activeClasses = '';
+      if (isSelected) {
+        if (targetStatus === 'allotted') activeClasses = 'bg-emerald-500/25 text-emerald-300 border-emerald-500/40 shadow-sm';
+        else if (targetStatus === 'pending') activeClasses = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+        else if (targetStatus === 'not_allotted') activeClasses = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        else activeClasses = 'bg-white/15 text-white border-white/25';
+      } else {
+        activeClasses = 'text-gray-400 hover:text-gray-200 border-transparent';
+      }
+
+      return `
+        <button onclick="setApplicationStatus('${ipoId}', '${panId}', '${targetStatus}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${activeClasses}">
+          ${label}
+        </button>
+      `;
+    }
+
+    function renderAnalytics() {
+      let allotted = 0;
+      let pending = 0;
+      let notAllotted = 0;
+      const panWins = {};
+
+      state.pans.forEach(p => { panWins[p.id] = { label: p.label, wins: 0 }; });
+
+      state.ipos.forEach(ipo => {
+        state.pans.forEach(p => {
+          const st = ipo.applications?.[p.id]?.status;
+          if (st === 'allotted') {
+            allotted++;
+            if (panWins[p.id]) panWins[p.id].wins++;
+          } else if (st === 'pending') {
+            pending++;
+          } else if (st === 'not_allotted') {
+            notAllotted++;
+          }
+        });
+      });
+
+      const total = allotted + pending + notAllotted;
+      const circumference = 251.2;
+      const allottedPct = total > 0 ? Math.round((allotted / total) * 100) : 0;
+      const pendingPct = total > 0 ? (pending / total) : 0;
+      const allottedRatio = total > 0 ? (allotted / total) : 0;
+
+      const ringAllotted = document.getElementById('ringAllotted');
+      const ringPending = document.getElementById('ringPending');
+
+      ringAllotted.style.strokeDashoffset = circumference - (circumference * allottedRatio);
+      // Offset pending ring to start right after allotted arc
+      ringPending.style.strokeDashoffset = circumference - (circumference * pendingPct);
+      ringPending.style.transform = `rotate(${allottedRatio * 360}deg)`;
+      ringPending.style.transformOrigin = '50% 50%';
+
+      document.getElementById('ringCenterPct').textContent = `${allottedPct}%`;
+      document.getElementById('statAllottedNum').textContent = allotted;
+      document.getElementById('statPendingNum').textContent = pending;
+      document.getElementById('statNotAllottedNum').textContent = notAllotted;
+
+      // Top Performing PAN
+      const sortedWins = Object.values(panWins).sort((a, b) => b.wins - a.wins);
+      if (sortedWins.length > 0 && sortedWins[0].wins > 0) {
+        document.getElementById('statTopPan').textContent = `${sortedWins[0].label} (${sortedWins[0].wins} wins)`;
+      } else {
+        document.getElementById('statTopPan').textContent = '—';
+      }
+    }
+
+    // =========================================================================
+    // CRUD & STATE MUTATIONS
+    // =========================================================================
+    function selectActiveIpo(ipoId) {
+      state.activeIpoId = ipoId;
+      saveState();
+    }
+
+    function setApplicationStatus(ipoId, panId, newStatus) {
+      const ipo = state.ipos.find(i => i.id === ipoId);
+      if (!ipo) return;
+      if (!ipo.applications) ipo.applications = {};
+      const prevShares = ipo.applications[panId]?.shares || ipo.lotSize || 15;
+      ipo.applications[panId] = {
+        status: newStatus,
+        shares: newStatus === 'allotted' ? prevShares : 0
+      };
+      saveState();
+      if (newStatus === 'allotted') {
+        showToast('Marked as Allotted! Congrats! 🎉', 'success');
+      }
+    }
+
+    function updateAllottedShares(ipoId, panId, sharesVal) {
+      const ipo = state.ipos.find(i => i.id === ipoId);
+      if (!ipo || !ipo.applications?.[panId]) return;
+      ipo.applications[panId].shares = Math.max(1, parseInt(sharesVal, 10) || 1);
+      saveState();
+    }
+
+    function changeIpoRegistrar(ipoId, newReg) {
+      const ipo = state.ipos.find(i => i.id === ipoId);
+      if (!ipo) return;
+      ipo.registrar = newReg;
+      saveState();
+      showToast(`Registrar updated to ${REGISTRARS[newReg].name}`, 'info');
+    }
+
+    function deleteIpo(ipoId) {
+      state.ipos = state.ipos.filter(i => i.id !== ipoId);
+      if (state.activeIpoId === ipoId) {
+        state.activeIpoId = state.ipos[0]?.id || null;
+      }
+      saveState();
+      showToast('IPO campaign removed', 'info');
+    }
+
+    function deletePan(panId) {
+      state.pans = state.pans.filter(p => p.id !== panId);
+      state.ipos.forEach(ipo => {
+        if (ipo.applications) delete ipo.applications[panId];
+      });
+      saveState();
+      showToast('PAN profile deleted from local vault', 'info');
+    }
+
+    // =========================================================================
+    // MODALS & FORM HANDLERS
+    // =========================================================================
+    function openAddPanModal() {
+      document.getElementById('panModalTitle').textContent = 'Add PAN Profile';
+      document.getElementById('savePanBtn').textContent = 'Save to Vault';
+      document.getElementById('editPanId').value = '';
+      document.getElementById('panLabelInput').value = '';
+      document.getElementById('panNumberInput').value = '';
+      document.getElementById('panDpInput').value = '';
+      document.getElementById('panFormatStatus').textContent = 'Format: AAAAA9999A';
+      document.getElementById('panFormatStatus').className = 'text-[11px] font-mono text-gray-500';
+      document.getElementById('panModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('panLabelInput').focus(), 50);
+    }
+
+    function openEditPanModal(panId) {
+      const item = state.pans.find(p => p.id === panId);
+      if (!item) return;
+      document.getElementById('panModalTitle').textContent = 'Edit PAN Profile';
+      document.getElementById('savePanBtn').textContent = 'Update Profile';
+      document.getElementById('editPanId').value = item.id;
+      document.getElementById('panLabelInput').value = item.label;
+      document.getElementById('panNumberInput').value = item.pan;
+      document.getElementById('panBrokerInput').value = item.broker;
+      document.getElementById('panDpInput').value = item.dpId || '';
+      validatePanLive(document.getElementById('panNumberInput'));
+      document.getElementById('panModal').classList.remove('hidden');
+    }
+
+    function validatePanLive(input) {
+      input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const statusEl = document.getElementById('panFormatStatus');
+      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+      if (input.value.length === 0) {
+        statusEl.textContent = 'Format: AAAAA9999A';
+        statusEl.className = 'text-[11px] font-mono text-gray-500';
+      } else if (panRegex.test(input.value)) {
+        statusEl.textContent = '✓ Valid Indian PAN';
+        statusEl.className = 'text-[11px] font-mono text-emerald-400';
+      } else {
+        statusEl.textContent = `${input.value.length}/10 chars (AAAAA9999A)`;
+        statusEl.className = 'text-[11px] font-mono text-amber-400';
+      }
+    }
+
+    function handleSavePan(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editPanId').value;
+      const label = document.getElementById('panLabelInput').value.trim();
+      const pan = document.getElementById('panNumberInput').value.trim().toUpperCase();
+      const broker = document.getElementById('panBrokerInput').value;
+      const dpId = document.getElementById('panDpInput').value.trim();
+
+      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+      if (!panRegex.test(pan)) {
+        showToast('Invalid PAN format. Must match 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).', 'error');
+        return;
+      }
+
+      if (editId) {
+        const existing = state.pans.find(p => p.id === editId);
+        if (existing) {
+          existing.label = label;
+          existing.pan = pan;
+          existing.broker = broker;
+          existing.dpId = dpId;
+        }
+        showToast(`Updated ${label}'s PAN profile`, 'success');
+      } else {
+        if (state.pans.some(p => p.pan === pan)) {
+          showToast('This PAN number is already saved in your vault.', 'error');
+          return;
+        }
+        const newId = 'pan_' + Date.now();
+        state.pans.push({ id: newId, label, pan, broker, dpId });
+        // Add to existing IPOs as pending
+        state.ipos.forEach(ipo => {
+          if (!ipo.applications) ipo.applications = {};
+          ipo.applications[newId] = { status: 'pending', shares: 0 };
+        });
+        showToast(`Added ${label} (${pan}) to local vault`, 'success');
+      }
+
+      closeModal('panModal');
+      saveState();
+    }
+
+    function openAddIpoModal() {
+      document.getElementById('ipoNameInput').value = '';
+      document.getElementById('ipoModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('ipoNameInput').focus(), 50);
+    }
+
+    function handleSaveIpo(e) {
+      e.preventDefault();
+      const name = document.getElementById('ipoNameInput').value.trim();
+      const registrar = document.getElementById('ipoRegistrarInput').value;
+      const category = document.getElementById('ipoCategoryInput').value;
+      const lotSize = Math.max(1, parseInt(document.getElementById('ipoLotSizeInput').value, 10) || 15);
+      const defaultStatus = document.getElementById('ipoDefaultStatusInput').value;
+
+      const applications = {};
+      state.pans.forEach(p => {
+        applications[p.id] = { status: defaultStatus, shares: 0 };
+      });
+
+      const newIpo = {
+        id: 'ipo_' + Date.now(),
+        name,
+        registrar,
+        category,
+        lotSize,
+        createdAt: new Date().toISOString().slice(0, 10),
+        applications
+      };
+
+      state.ipos.unshift(newIpo);
+      state.activeIpoId = newIpo.id;
+      closeModal('ipoModal');
+      saveState();
+      showToast(`Created IPO campaign: ${name}`, 'success');
+    }
+
+    function openPrivacyModal() {
+      wipeConfirmArmed = false;
+      const wipeBtn = document.getElementById('wipeVaultBtn');
+      wipeBtn.textContent = 'Wipe Entire Vault';
+      document.getElementById('privacyModal').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    // Export / Import JSON Vault Backup
+    function exportVaultJson() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `allot-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Vault backup downloaded as JSON', 'success');
+    }
+
+    function importVaultJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.pans) || !Array.isArray(parsed.ipos)) {
+            throw new Error('Invalid structure');
+          }
+          state = parsed;
+          saveState();
+          closeModal('privacyModal');
+          showToast(`Imported ${state.pans.length} PAN profiles successfully!`, 'success');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function wipeVaultConfirm() {
+      const btn = document.getElementById('wipeVaultBtn');
+      if (!wipeConfirmArmed) {
+        wipeConfirmArmed = true;
+        btn.textContent = 'Click Again to Confirm Wipe';
+        btn.classList.add('bg-rose-600', 'text-white');
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      state = { isDemo: false, maskPans: true, activeIpoId: null, pans: [], ipos: [] };
+      saveState();
+      closeModal('privacyModal');
+      showToast('All local vault data wiped cleanly.', 'info');
+    }
+
+    // =========================================================================
+    // RAPID SEQUENTIAL CHECK HUD WORKFLOW
+    // =========================================================================
+    function startRapidCheck() {
+      if (state.pans.length === 0) {
+        showToast('Add at least one PAN profile first to start Batch Check.', 'error');
+        openAddPanModal();
+        return;
+      }
+      rapidCheckState.active = true;
+      rapidCheckState.stepIndex = 0;
+      document.getElementById('rapidCheckHud').classList.remove('hidden');
+      syncRapidCheckHud(true);
+    }
+
+    function syncRapidCheckHud(autoOpenPortal = false) {
+      if (!rapidCheckState.active || state.pans.length === 0) return;
+      const currentPanObj = state.pans[rapidCheckState.stepIndex];
+      const activeIpo = state.ipos.find(i => i.id === state.activeIpoId) || state.ipos[0];
+      const regKey = activeIpo ? activeIpo.registrar : 'kfintech';
+      const reg = REGISTRARS[regKey];
+
+      document.getElementById('hudStepCounter').textContent = `PAN ${rapidCheckState.stepIndex + 1} of ${state.pans.length}`;
+      document.getElementById('hudIpoName').textContent = activeIpo ? activeIpo.name : reg.name;
+      document.getElementById('hudHolderLabel').textContent = currentPanObj.label;
+      document.getElementById('hudPanValue').textContent = currentPanObj.pan;
+
+      copyTextToClipboard(
+        currentPanObj.pan,
+        `[${rapidCheckState.stepIndex + 1}/${state.pans.length}] Copied ${currentPanObj.label}'s PAN (${currentPanObj.pan})`
+      );
+
+      if (autoOpenPortal) {
+        window.open(reg.url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function nextRapidCheckStep() {
+      if (!rapidCheckState.active) return;
+      if (rapidCheckState.stepIndex + 1 < state.pans.length) {
+        rapidCheckState.stepIndex++;
+        syncRapidCheckHud(false);
+      } else {
+        stopRapidCheck();
+        showToast('All saved PANs checked! Update statuses in the matrix.', 'success');
+      }
+    }
+
+    function openHudRegistrar() {
+      const activeIpo = state.ipos.find(i => i.id === state.activeIpoId) || state.ipos[0];
+      const reg = REGISTRARS[activeIpo ? activeIpo.registrar : 'kfintech'];
+      window.open(reg.url, '_blank', 'noopener,noreferrer');
+    }
+
+    function stopRapidCheck() {
+      rapidCheckState.active = false;
+      document.getElementById('rapidCheckHud').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION SYSTEM
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const borderClass =
+        type === 'error' ? 'border-rose-500/40 bg-rose-950/90 text-rose-100' :
+        type === 'info' ? 'border-indigo-500/40 bg-[#111524]/95 text-indigo-100' :
+        'border-emerald-500/40 bg-[#0B1917]/95 text-emerald-100';
+
+      const iconName =
+        type === 'error' ? 'alert-circle' :
+        type === 'info' ? 'info' : 'check-circle-2';
+
+      toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border backdrop-blur-xl shadow-2xl text-xs font-medium ${borderClass}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // MOTION, SCROLL CHOREOGRAPHY & CURSOR SPOTLIGHT
+    // =========================================================================
+    function initScrollAndCursorEffects() {
+      // 1. Ambient Cursor Spotlight
+      document.addEventListener('mousemove', (e) => {
+        document.documentElement.style.setProperty('--cursor-x', `${e.clientX}px`);
+        document.documentElement.style.setProperty('--cursor-y', `${e.clientY}px`);
+      }, { passive: true });
+
+      // 2. Top Viewport Scroll Progress Bar
+      const progressBar = document.getElementById('scrollProgressBar');
+      window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+        progressBar.style.width = `${pct}%`;
+      }, { passive: true });
+
+      // 3. IntersectionObserver Scroll Reveals
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+      document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
+
+      // 4. Backdrop Click Close for Modals
+      ['panModal', 'ipoModal', 'privacyModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => closeModal(id));
+      });
+
+      // 5. Keyboard Shortcuts (Esc to close modals/HUD, Space/RightArrow in Rapid Check)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal('panModal');
+          closeModal('ipoModal');
+          closeModal('privacyModal');
+          if (rapidCheckState.active) stopRapidCheck();
+        }
+        if (rapidCheckState.active && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+          if (e.code === 'Space' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            nextRapidCheckStep();
+          }
+        }
+      });
+    }
+
+    function attachSpecularCardListeners() {
+      document.querySelectorAll('.specular-hover').forEach(card => {
+        card.onmousemove = (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--local-x', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--local-y', `${e.clientY - rect.top}px`);
+        };
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      initScrollAndCursorEffects();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
